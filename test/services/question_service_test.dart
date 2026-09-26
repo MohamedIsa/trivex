@@ -67,7 +67,7 @@ void main() {
     final fetchResult = (result as Ok<FetchResult>).value;
     expect(fetchResult.questions.length, 10);
     expect(fetchResult.language, 'en');
-    expect(fetchResult.questions.first.id, 'q1');
+    expect(fetchResult.questions.first.id, '1');
     expect(fetchResult.questions.first.question, 'What is 1 + 1?');
     expect(fetchResult.questions.first.options.length, 4);
     expect(fetchResult.questions.first.correctIndex, 0);
@@ -87,7 +87,7 @@ void main() {
     final questions = (result as Ok<FetchResult>).value.questions;
     final q = questions[4]; // 5th question
 
-    expect(q.id, 'q5');
+    expect(q.id, '5');
     expect(q.correctIndex, 0);
     expect(q.options, ['10', '6', '15', '0']);
   });
@@ -188,8 +188,85 @@ void main() {
     expect(headers['Content-Type'], 'application/json');
     expect(bodyJson['topic'], 'Math');
     expect(bodyJson['difficulty'], 'easy');
-    expect(bodyJson['count'], 10);
     expect(bodyJson.containsKey('language'), isFalse);
+  });
+
+  // ── batching ──────────────────────────────────────────────────────────────
+
+  test('count: 10 → two parallel requests of 6 (5 + 1 spare each)', () async {
+    when(
+      mockClient.post(
+        any,
+        headers: anyNamed('headers'),
+        body: anyNamed('body'),
+      ),
+    ).thenAnswer((_) async => http.Response(_buildFixture(count: 6), 200));
+
+    await service.fetchQuestions(config);
+
+    final bodies = verify(
+      mockClient.post(
+        any,
+        headers: anyNamed('headers'),
+        body: captureAnyNamed('body'),
+      ),
+    ).captured;
+
+    expect(bodies.length, 2);
+    for (final b in bodies) {
+      expect((jsonDecode(b as String) as Map<String, dynamic>)['count'], 6);
+    }
+  });
+
+  test('merges batches, drops duplicates, trims to count, re-numbers ids',
+      () async {
+    // Batch A: questions 1–6, batch B: questions 4–9 (4–6 are duplicates).
+    final batchA = jsonEncode({
+      'questions': List.generate(6, (i) => _buildQuestion(i + 1)),
+      'language': 'en',
+    });
+    final batchB = jsonEncode({
+      'questions': List.generate(6, (i) => _buildQuestion(i + 4)),
+      'language': 'en',
+    });
+    final responses = [batchA, batchB];
+    when(
+      mockClient.post(
+        any,
+        headers: anyNamed('headers'),
+        body: anyNamed('body'),
+      ),
+    ).thenAnswer((_) async => http.Response(responses.removeAt(0), 200));
+
+    final result = await service.fetchQuestions(config);
+    final questions = (result as Ok<FetchResult>).value.questions;
+
+    // 9 unique questions available, fewer than the 10 requested.
+    expect(questions.length, 9);
+    expect(questions.map((q) => q.question).toSet().length, 9);
+    expect(questions.map((q) => q.id), List.generate(9, (i) => '${i + 1}'));
+  });
+
+  test('one failed batch → Result.err for the whole round', () async {
+    final responses = [
+      http.Response(_buildFixture(count: 6), 200),
+      http.Response(
+        jsonEncode({'error': 'LLM API timeout', 'retryable': true}),
+        504,
+      ),
+    ];
+    when(
+      mockClient.post(
+        any,
+        headers: anyNamed('headers'),
+        body: anyNamed('body'),
+      ),
+    ).thenAnswer((_) async => responses.removeAt(0));
+
+    final result = await service.fetchQuestions(config);
+
+    expect(result, isA<Err<FetchResult>>());
+    expect((result as Err).error, isA<NetworkError>());
   });
 
   test('GameConfig(count: 5) — request body contains "count": 5', () async {
@@ -466,7 +543,7 @@ void main() {
       final cached = offlineCache.get(cacheKey);
       expect(cached, isNotNull);
       expect(cached!.length, 10);
-      expect(cached.first.id, 'q1');
+      expect(cached.first.id, '1');
     });
   });
 }

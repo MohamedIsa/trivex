@@ -33,12 +33,18 @@ class QuestionService {
     : _client = client ?? http.Client(),
       _offlineCache = offlineCache;
 
-  /// Sends `POST /generate` to the Worker and returns a [Result] wrapping
-  /// a [FetchResult] (questions + auto-detected language) on success,
-  /// or an [AppError] on failure.
+  /// Fetches [GameConfig.count] questions from the Worker and returns a
+  /// [Result] wrapping a [FetchResult] (questions + auto-detected language)
+  /// on success, or an [AppError] on failure.
   ///
-  /// When [excludeQuestions] is non-empty the list is included in the request
-  /// body so the Worker instructs the LLM to avoid repeating them.
+  /// Rounds larger than [kQuestionBatchSize] are split into parallel
+  /// `POST /generate` requests — LLM latency scales with output length, so
+  /// two batches of 5 return roughly twice as fast as one batch of 10.
+  /// Each batch over-asks by one question so duplicates across batches can
+  /// be dropped without leaving the round short.
+  ///
+  /// When [excludeQuestions] is non-empty the list is included in every
+  /// request body so the Worker instructs the LLM to avoid repeating them.
   Future<Result<FetchResult>> fetchQuestions(
     GameConfig config, {
     List<String> excludeQuestions = const [],
@@ -53,11 +59,57 @@ class QuestionService {
       language: detectedLanguage,
     );
 
+    final batchCount = (config.count / kQuestionBatchSize).ceil();
+    final perBatch = batchCount == 1
+        ? config.count
+        : (config.count / batchCount).ceil() + 1;
+
+    final results = await Future.wait(
+      List.generate(
+        batchCount,
+        (_) => _fetchBatch(config, perBatch, excludeQuestions),
+      ),
+    );
+
+    // Any failed batch fails the round (the loading screen offers a retry).
+    for (final result in results) {
+      if (result case Err(:final error)) {
+        return _offlineFallback(cacheKey, detectedLanguage, Result.err(error));
+      }
+    }
+
+    final batches = results.map((r) => (r as Ok<FetchResult>).value).toList();
+    final seen = <String>{};
+    final questions = batches
+        .expand((b) => b.questions)
+        .where((q) => seen.add(q.question.trim().toLowerCase()))
+        .take(config.count)
+        .toList();
+    // The LLM numbers every batch from "1", so re-number to keep ids unique.
+    final numbered = [
+      for (var i = 0; i < questions.length; i++)
+        questions[i].copyWith(id: '${i + 1}'),
+    ];
+
+    // Save to offline cache (best-effort).
+    await _saveToOfflineCache(cacheKey, numbered);
+
+    return Result.ok(
+      FetchResult(questions: numbered, language: batches.first.language),
+    );
+  }
+
+  /// Sends a single `POST /generate` for [count] questions.
+  Future<Result<FetchResult>> _fetchBatch(
+    GameConfig config,
+    int count,
+    List<String> excludeQuestions,
+  ) async {
     final uri = Uri.parse('${Env.workerBaseUrl}/generate');
     final bodyMap = <String, dynamic>{
       'topic': config.topic,
       'difficulty': config.difficulty,
-      'count': config.count,
+      'count': count,
     };
     if (excludeQuestions.isNotEmpty) {
       bodyMap['excludeQuestions'] = excludeQuestions;
@@ -70,17 +122,9 @@ class QuestionService {
           .post(uri, headers: {'Content-Type': 'application/json'}, body: body)
           .timeout(kFetchTimeout);
     } on TimeoutException {
-      return _offlineFallback(
-        cacheKey,
-        detectedLanguage,
-        const Result.err(AppError.timeout()),
-      );
+      return const Result.err(AppError.timeout());
     } on Exception catch (e) {
-      return _offlineFallback(
-        cacheKey,
-        detectedLanguage,
-        Result.err(AppError.network(message: e.toString())),
-      );
+      return Result.err(AppError.network(message: e.toString()));
     }
 
     if (response.statusCode == 200) {
@@ -90,16 +134,10 @@ class QuestionService {
             .map((q) => Question.fromJson(q as Map<String, dynamic>))
             .toList();
         final language = (data['language'] as String?) ?? 'en';
-
-        // Save to offline cache (best-effort).
-        await _saveToOfflineCache(cacheKey, questions);
-
         return Result.ok(FetchResult(questions: questions, language: language));
       } catch (e) {
-        return _offlineFallback(
-          cacheKey,
-          detectedLanguage,
-          Result.err(AppError.parse(message: 'Failed to parse response: $e')),
+        return Result.err(
+          AppError.parse(message: 'Failed to parse response: $e'),
         );
       }
     }
@@ -114,12 +152,7 @@ class QuestionService {
     } catch (_) {
       errorMessage = 'Request failed with status ${response.statusCode}';
     }
-
-    return _offlineFallback(
-      cacheKey,
-      detectedLanguage,
-      Result.err(AppError.network(message: errorMessage)),
-    );
+    return Result.err(AppError.network(message: errorMessage));
   }
 
   // ── Private helpers ─────────────────────────────────────────────────────

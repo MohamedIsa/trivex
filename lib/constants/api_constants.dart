@@ -2,7 +2,10 @@
 
 /// HTTP timeout for the question-fetch request.
 ///
-/// The `llama-3.1-8b-instruct-fast` model typically responds in 2-3 s.
-/// The Worker-side LLM timeout is 30 s; 45 s here gives comfortable
-/// headroom for network latency.
+/// Applies per batch request. The Worker-side LLM timeout is 42 s; 45 s
+/// here leaves headroom for network latency.
 const Duration kFetchTimeout = Duration(seconds: 45);
+
+/// Max questions per `POST /generate` request. Larger rounds are split into
+/// parallel batches because LLM latency grows with output length.
+const int kQuestionBatchSize = 5;
