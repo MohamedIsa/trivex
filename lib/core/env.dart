@@ -15,6 +15,6 @@ class Env {
   /// Falls back to the production Worker URL when unset.
   static const String workerBaseUrl = String.fromEnvironment(
     'WORKER_URL',
-    defaultValue: 'http://10.0.2.2:8787',
+    defaultValue: 'https://trivex-worker.trivex.workers.dev',
   );
 }
