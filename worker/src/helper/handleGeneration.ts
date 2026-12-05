@@ -74,23 +74,22 @@ export async function handleGenerate(request: Request, env: Env): Promise<Respon
       return errorResponse('Topic exceeds 1024 UTF-8 bytes', false, 400);
     }
 
-    // Older clients may send non-text entries. Only the first 50 usable
-    // entries contribute to the prompt, as before.
+    // The app sends history oldest-first. Keep recent exclusions within both
+    // budgets so old saved history cannot prevent a round from starting.
     const rawExclude = Array.isArray(body.excludeQuestions) ? body.excludeQuestions : [];
-    const excludeQuestions: string[] = rawExclude
-      .filter((q: unknown): q is string => typeof q === 'string' && q.trim() !== '')
-      .slice(0, MAX_EXCLUSION_COUNT);
-
+    const excludeQuestions: string[] = [];
     let totalExclusionBytes = 0;
-    for (const question of excludeQuestions) {
+    for (let index = rawExclude.length - 1; index >= 0; index--) {
+      const entry: unknown = rawExclude[index];
+      const question = typeof entry === 'string' ? entry.trim() : '';
+      if (!question) continue;
+
       const bytes = encoder.encode(question).byteLength;
-      if (bytes > MAX_EXCLUSION_BYTES) {
-        return errorResponse('An excluded question exceeds 2048 UTF-8 bytes', false, 400);
-      }
+      if (bytes > MAX_EXCLUSION_BYTES || totalExclusionBytes + bytes > MAX_TOTAL_EXCLUSION_BYTES) continue;
+
+      excludeQuestions.push(question);
       totalExclusionBytes += bytes;
-      if (totalExclusionBytes > MAX_TOTAL_EXCLUSION_BYTES) {
-        return errorResponse('Excluded questions exceed 16 KiB of UTF-8 text', false, 400);
-      }
+      if (excludeQuestions.length === MAX_EXCLUSION_COUNT) break;
     }
 
     const validDifficulties = ['easy', 'medium', 'hard'];

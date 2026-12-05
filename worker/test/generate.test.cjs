@@ -48,22 +48,6 @@ test('rejects a topic that exceeds the prompt budget', async () => {
   );
 });
 
-test('checks individual exclusions in UTF-8 bytes', async () => {
-  await assertRejected(
-    request({ topic: 'Geography', excludeQuestions: ['ب'.repeat(1025)] }),
-    400,
-    'An excluded question exceeds 2048 UTF-8 bytes',
-  );
-});
-
-test('rejects exclusions over the combined budget', async () => {
-  await assertRejected(
-    request({ topic: 'Geography', excludeQuestions: Array(9).fill('a'.repeat(2048)) }),
-    400,
-    'Excluded questions exceed 16 KiB of UTF-8 text',
-  );
-});
-
 const samples = [
   {
     language: 'en',
@@ -82,6 +66,39 @@ const samples = [
     explanation: 'باريس هي عاصمة فرنسا.',
   },
 ];
+
+test('drops an oversized Arabic exclusion and continues using the remaining history', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const oversized = 'ب'.repeat(1025);
+  const { language, topic, seen, ...sample } = samples[1];
+  const question = { ...sample, id: '1', correctIndex: 0, timeLimit: 15 };
+  const response = await worker.fetch(request({ topic, count: 1, excludeQuestions: [oversized, seen] }), {
+    AI: { async run(_model, input) {
+      assert.ok(input.messages[1].content.includes(seen));
+      assert.ok(!input.messages[1].content.includes('ب'.repeat(512)));
+      return { response: { questions: [question] } };
+    } },
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { questions: [question], language });
+});
+
+test('trims over-budget history and keeps the most recent questions', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const history = Array.from({ length: 9 }, (_, index) => `${index}-${'ب'.repeat(1023)}`);
+  const { language, topic, seen: _seen, ...sample } = samples[1];
+  const question = { ...sample, id: '1', correctIndex: 0, timeLimit: 15 };
+  const response = await worker.fetch(request({ topic, count: 1, excludeQuestions: history }), {
+    AI: { async run(_model, input) {
+      const prompt = input.messages[1].content;
+      assert.ok(!prompt.includes(history[0]));
+      for (const recent of history.slice(1)) assert.ok(prompt.includes(recent));
+      return { response: { questions: [question] } };
+    } },
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { questions: [question], language });
+});
 
 for (const { language, topic, seen, ...sample } of samples) {
   test(`accepts a normal ${language} request with question history`, async (t) => {
