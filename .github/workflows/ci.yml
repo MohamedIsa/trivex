@@ -62,3 +62,6 @@ jobs:
 
       - name: Type-check
         run: cd worker && npx tsc --noEmit
+
+      - name: Test
+        run: cd worker && npm test

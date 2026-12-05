@@ -10,25 +10,87 @@ import { withTimeout } from './timeout';
 import { callWorkersAI } from './callWorker';
 import { isValidQuestion } from './isValidQuestion';
 
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_TOPIC_BYTES = 1024;
+const MAX_EXCLUSION_BYTES = 2048;
+const MAX_TOTAL_EXCLUSION_BYTES = 16 * 1024;
+const MAX_EXCLUSION_COUNT = 50;
+
+async function readBoundedBody(request: Request): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return '';
+
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
+  let bytes = 0;
+  let text = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return text + decoder.decode();
+
+      bytes += value.byteLength;
+      if (bytes > MAX_BODY_BYTES) {
+        void reader.cancel().catch(() => {});
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function handleGenerate(request: Request, env: Env): Promise<Response> {
   const requestId = crypto.randomUUID().slice(0, 8);
   const requestStart = Date.now();
 
   try {
     // ── Parse + validate request body ───────────────────────────────────────
-    let body: GenerateRequest;
+    let body: Partial<GenerateRequest>;
     try {
-      body = (await request.json()) as GenerateRequest;
+      const text = await readBoundedBody(request);
+      if (text === null) return errorResponse('Request body exceeds 64 KiB', false, 413);
+
+      const parsed: unknown = JSON.parse(text);
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return errorResponse('Request body must be a JSON object', false, 400);
+      }
+      body = parsed as Partial<GenerateRequest>;
     } catch {
       log({ requestId, event: 'error', message: 'Invalid JSON in request body', statusCode: 400 });
       return errorResponse('Invalid JSON in request body', false, 400);
     }
 
-    const { topic, difficulty, count } = body;
+    const { difficulty, count } = body;
+    const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
 
-    if (!topic || typeof topic !== 'string' || topic.trim() === '') {
+    if (!topic) {
       log({ requestId, event: 'error', message: 'Missing or empty topic', statusCode: 400 });
       return errorResponse('Missing or empty "topic" field', false, 400);
+    }
+
+    const encoder = new TextEncoder();
+    if (encoder.encode(topic).byteLength > MAX_TOPIC_BYTES) {
+      return errorResponse('Topic exceeds 1024 UTF-8 bytes', false, 400);
+    }
+
+    // Older clients may send non-text entries. Only the first 50 usable
+    // entries contribute to the prompt, as before.
+    const rawExclude = Array.isArray(body.excludeQuestions) ? body.excludeQuestions : [];
+    const excludeQuestions: string[] = rawExclude
+      .filter((q: unknown): q is string => typeof q === 'string' && q.trim() !== '')
+      .slice(0, MAX_EXCLUSION_COUNT);
+
+    let totalExclusionBytes = 0;
+    for (const question of excludeQuestions) {
+      const bytes = encoder.encode(question).byteLength;
+      if (bytes > MAX_EXCLUSION_BYTES) {
+        return errorResponse('An excluded question exceeds 2048 UTF-8 bytes', false, 400);
+      }
+      totalExclusionBytes += bytes;
+      if (totalExclusionBytes > MAX_TOTAL_EXCLUSION_BYTES) {
+        return errorResponse('Excluded questions exceed 16 KiB of UTF-8 text', false, 400);
+      }
     }
 
     const validDifficulties = ['easy', 'medium', 'hard'];
@@ -41,29 +103,23 @@ export async function handleGenerate(request: Request, env: Env): Promise<Respon
     const safeCount = Math.min(Math.max(1, Number(count) || 10), 20);
 
     // ── Auto-detect language from topic text ────────────────────
-    const language = detectLanguage(topic.trim());
+    const language = detectLanguage(topic);
 
     // ── Log: request received ─────────────────────────────────────────────
     log({
       requestId,
       event: 'request',
-      topic: topic.trim().slice(0, LOG_TOPIC_MAX),
+      topic: topic.slice(0, LOG_TOPIC_MAX),
       difficulty: normalizedDifficulty,
       language,
       count: safeCount,
     });
 
-    // ── Validate + cap excludeQuestions ──────────────────────────────────
-    const rawExclude = Array.isArray(body.excludeQuestions) ? body.excludeQuestions : [];
-    const excludeQuestions: string[] = rawExclude
-      .filter((q: unknown): q is string => typeof q === 'string' && q.trim() !== '')
-      .slice(0, 50);
-
     // ── Call Workers AI with 42s timeout ─────────────────────────────────
     const model = env.LLM_MODEL ?? '@cf/qwen/qwen3-30b-a3b-fp8';
     const timeoutError = new LLMError('LLM API timeout', 504);
     const questions = await withTimeout(
-      callWorkersAI(env, model, topic.trim(), normalizedDifficulty, safeCount, language, excludeQuestions, requestId),
+      callWorkersAI(env, model, topic, normalizedDifficulty, safeCount, language, excludeQuestions, requestId),
       42000, // must stay below the app's kFetchTimeout (45s)
       timeoutError,
     );
