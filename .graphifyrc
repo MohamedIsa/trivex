@@ -1,0 +1,2 @@
+# Keep architecture lookups small enough to leave room for the source.
+query_budget=800

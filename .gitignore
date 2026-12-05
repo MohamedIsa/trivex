@@ -33,6 +33,12 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Share Graphify's published artifacts and keep machine-local files out of Git.
+/graphify-out/*
+!/graphify-out/GRAPH_REPORT.md
+!/graphify-out/graph.html
+!/graphify-out/graph.json
+
 # Symbolication related
 app.*.symbols
 
