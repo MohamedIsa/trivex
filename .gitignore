@@ -55,6 +55,8 @@ android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
 firebase.json
 
-docs/
+# Keep historical local docs private and share implementation records.
+/docs/*
+!/docs/implementation/
 
 lib/firebase_options.dart
