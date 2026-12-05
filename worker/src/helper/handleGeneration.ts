@@ -9,6 +9,7 @@ import { detectLanguage } from './languageDetectiopn';
 import { withTimeout } from './timeout';
 import { callWorkersAI } from './callWorker';
 import { isValidQuestion } from './isValidQuestion';
+import { reserveGeneration } from './reserveGeneration';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_TOPIC_BYTES = 1024;
@@ -103,6 +104,12 @@ export async function handleGenerate(request: Request, env: Env): Promise<Respon
 
     // ── Auto-detect language from topic text ────────────────────
     const language = detectLanguage(topic);
+
+    const limitResponse = await reserveGeneration(request, env);
+    if (limitResponse) {
+      log({ requestId, event: 'generation_limited', statusCode: limitResponse.status });
+      return limitResponse;
+    }
 
     // ── Log: request received ─────────────────────────────────────────────
     log({

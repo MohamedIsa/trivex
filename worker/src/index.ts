@@ -3,6 +3,8 @@ import { CORS_HEADERS } from './helper/cors';
 import { errorResponse } from './helper/error';
 import { handleGenerate } from './helper/handleGeneration';
 
+export { GenerationQuota } from './generationQuota';
+
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
