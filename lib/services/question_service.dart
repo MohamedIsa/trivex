@@ -18,7 +18,7 @@ import '../repositories/offline_question_cache.dart';
 /// (validation + error shape on the Worker side).
 ///
 /// When an optional [OfflineQuestionCache] is provided, the service will:
-/// - save fetched questions to the cache on every successful network response;
+/// - save fetched questions to the cache when all network batches are usable;
 /// - attempt an offline fallback from cache when the network request fails.
 class QuestionService {
   /// Allows injecting a custom [http.Client] in tests; defaults to a
@@ -129,15 +129,19 @@ class QuestionService {
 
     if (response.statusCode == 200) {
       try {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final data =
+            jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
         final questions = (data['questions'] as List<dynamic>)
             .map((q) => Question.fromJson(q as Map<String, dynamic>))
             .toList();
+        if (questions.isEmpty) {
+          throw const FormatException('Question batch is empty');
+        }
         final language = (data['language'] as String?) ?? 'en';
         return Result.ok(FetchResult(questions: questions, language: language));
-      } catch (e) {
-        return Result.err(
-          AppError.parse(message: 'Failed to parse response: $e'),
+      } catch (_) {
+        return const Result.err(
+          AppError.parse(message: 'Could not load valid questions. Try again.'),
         );
       }
     }
