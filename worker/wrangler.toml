@@ -9,6 +9,7 @@ binding = "AI"
 [vars]
 LLM_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8"
 DAILY_GENERATION_LIMIT = "120"
+DAILY_NETWORK_GENERATION_LIMIT = "30"
 
 [[ratelimits]]
 name = "GENERATION_RATE_LIMIT"

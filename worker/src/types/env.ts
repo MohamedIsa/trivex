@@ -4,4 +4,5 @@ export interface Env {
   GENERATION_RATE_LIMIT: RateLimit;
   GENERATION_QUOTA: DurableObjectNamespace;
   DAILY_GENERATION_LIMIT: string;
+  DAILY_NETWORK_GENERATION_LIMIT: string;
 }

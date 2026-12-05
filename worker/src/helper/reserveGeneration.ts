@@ -21,7 +21,7 @@ export async function reserveGeneration(request: Request, env: Env): Promise<Res
     }
 
     const quota = env.GENERATION_QUOTA.getByName('daily');
-    const result = await quota.fetch('https://quota.internal/reserve', { method: 'POST' });
+    const result = await quota.fetch('https://quota.internal/reserve', { method: 'POST', body: key });
     if (result.status === 204) return null;
     if (result.status === 429) {
       const retryAfter = result.headers.get('Retry-After');

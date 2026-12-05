@@ -153,11 +153,14 @@ test('a burst limit returns 429 and skips the shared quota and AI', async () => 
 });
 
 test('a daily limit returns 429 with its remaining reset time and skips AI', async () => {
-  const response = await worker.fetch(request({ topic: 'الجغرافيا', count: 6 }), {
+  const input = request({ topic: 'الجغرافيا', count: 6 });
+  input.headers.set('CF-Connecting-IP', '192.0.2.10');
+  const response = await worker.fetch(input, {
     ...availableQuota,
     GENERATION_QUOTA: { getByName(name) {
       assert.equal(name, 'daily');
-      return { async fetch() {
+      return { async fetch(_url, init) {
+        assert.equal(init.body, '192.0.2.10');
         return new Response(null, { status: 429, headers: { 'Retry-After': '90' } });
       } };
     } },
