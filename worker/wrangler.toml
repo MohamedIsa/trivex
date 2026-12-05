@@ -8,3 +8,20 @@ binding = "AI"
 
 [vars]
 LLM_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8"
+DAILY_GENERATION_LIMIT = "120"
+
+[[ratelimits]]
+name = "GENERATION_RATE_LIMIT"
+namespace_id = "70017"
+
+[ratelimits.simple]
+limit = 24
+period = 60
+
+[[durable_objects.bindings]]
+name = "GENERATION_QUOTA"
+class_name = "GenerationQuota"
+
+[[migrations]]
+tag = "generation-quota-v1"
+new_sqlite_classes = ["GenerationQuota"]
