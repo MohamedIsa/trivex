@@ -127,14 +127,16 @@ LLM_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"   # model identifier
 > manual account-ID configuration is needed.
 
 The Flutter app resolves the Worker URL via `--dart-define`. The production
-URL in `lib/core/env.dart` is used by default. To point at a local Wrangler
-dev server, run:
+URL in `lib/core/env.dart` is used by default. Android release and profile
+builds require HTTPS. To reach Wrangler on your host from an Android emulator,
+run the app in debug mode with an explicit override:
 
 ```bash
-flutter run --dart-define=WORKER_URL=http://localhost:8787
+flutter run --dart-define=WORKER_URL=http://10.0.2.2:8787
 ```
 
-Or use the **Debug (local worker)** launch configuration in VS Code.
+For a desktop debug build, use `http://localhost:8787` or the **Debug (local
+worker)** launch configuration in VS Code.
 
 ## Running Tests
 
