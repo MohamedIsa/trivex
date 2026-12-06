@@ -15,7 +15,7 @@ void main() {
     );
     test('production configuration uses the HTTPS generation endpoint', () {
       expect(
-        Env.workerGenerateUri,
+        Env.resolveWorkerGenerateUri(Env.workerBaseUrl),
         Uri.parse('https://trivex-worker.trivex.workers.dev/generate'),
       );
     });

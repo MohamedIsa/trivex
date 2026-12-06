@@ -21,12 +21,9 @@ class Env {
   );
 
   /// The configured generation endpoint, or null when the URL is invalid.
-  static Uri? get workerGenerateUri =>
-      resolveWorkerGenerateUri(workerBaseUrl, allowHttp: kDebugMode);
-
   static Uri? resolveWorkerGenerateUri(
     String baseUrl, {
-    required bool allowHttp,
+    bool allowHttp = kDebugMode,
   }) {
     final uri = Uri.tryParse(baseUrl);
     if (uri == null ||
