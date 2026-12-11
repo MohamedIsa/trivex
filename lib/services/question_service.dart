@@ -29,9 +29,15 @@ class QuestionService {
   /// fallback-on-failure behaviour.
   final OfflineQuestionCache? _offlineCache;
 
-  QuestionService({http.Client? client, OfflineQuestionCache? offlineCache})
-    : _client = client ?? http.Client(),
-      _offlineCache = offlineCache;
+  final Uri? _workerGenerateUri;
+
+  QuestionService({
+    http.Client? client,
+    OfflineQuestionCache? offlineCache,
+    String workerBaseUrl = Env.workerBaseUrl,
+  }) : _client = client ?? http.Client(),
+       _offlineCache = offlineCache,
+       _workerGenerateUri = Env.resolveWorkerGenerateUri(workerBaseUrl);
 
   /// Fetches [GameConfig.count] questions from the Worker and returns a
   /// [Result] wrapping a [FetchResult] (questions + auto-detected language)
@@ -59,6 +65,17 @@ class QuestionService {
       language: detectedLanguage,
     );
 
+    final uri = _workerGenerateUri;
+    if (uri == null) {
+      return _offlineFallback(
+        cacheKey,
+        detectedLanguage,
+        const Result.err(
+          AppError.network(message: 'The trivia server URL is invalid.'),
+        ),
+      );
+    }
+
     final batchCount = (config.count / kQuestionBatchSize).ceil();
     final perBatch = batchCount == 1
         ? config.count
@@ -67,7 +84,7 @@ class QuestionService {
     final results = await Future.wait(
       List.generate(
         batchCount,
-        (_) => _fetchBatch(config, perBatch, excludeQuestions),
+        (_) => _fetchBatch(uri, config, perBatch, excludeQuestions),
       ),
     );
 
@@ -101,11 +118,11 @@ class QuestionService {
 
   /// Sends a single `POST /generate` for [count] questions.
   Future<Result<FetchResult>> _fetchBatch(
+    Uri uri,
     GameConfig config,
     int count,
     List<String> excludeQuestions,
   ) async {
-    final uri = Uri.parse('${Env.workerBaseUrl}/generate');
     final bodyMap = <String, dynamic>{
       'topic': config.topic,
       'difficulty': config.difficulty,

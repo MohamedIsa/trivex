@@ -491,6 +491,41 @@ void main() {
       await Hive.deleteFromDisk();
     });
 
+    test(
+      'invalid Worker URL returns a network error without sending',
+      () async {
+        final svc = QuestionService(
+          client: mockClient,
+          offlineCache: offlineCache,
+          workerBaseUrl: 'invalid-url',
+        );
+
+        final result = await svc.fetchQuestions(config);
+
+        expect(result, isA<Err<FetchResult>>());
+        expect((result as Err<FetchResult>).error, isA<NetworkError>());
+        verifyZeroInteractions(mockClient);
+      },
+    );
+
+    test('invalid Worker URL serves a saved round without sending', () async {
+      final cachedQuestion = Question.fromJson(_buildQuestion(1));
+      await offlineCache.save('Math-easy-en', [cachedQuestion]);
+      final svc = QuestionService(
+        client: mockClient,
+        offlineCache: offlineCache,
+        workerBaseUrl: 'invalid-url',
+      );
+
+      final result = await svc.fetchQuestions(config);
+
+      expect(result, isA<Ok<FetchResult>>());
+      final fetch = (result as Ok<FetchResult>).value;
+      expect(fetch.isOffline, isTrue);
+      expect(fetch.questions, [cachedQuestion]);
+      verifyZeroInteractions(mockClient);
+    });
+
     test('fetch fails + cache exists — '
         'returns shuffled cached questions with isOffline true', () async {
       // Pre-populate the offline cache.
