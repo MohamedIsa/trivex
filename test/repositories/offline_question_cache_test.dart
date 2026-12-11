@@ -72,6 +72,44 @@ void main() {
     expect(result.first.id, 'q10');
   });
 
+  test(
+    'skips unplayable and incompatible questions after reopening Hive',
+    () async {
+      const key = 'history-easy-en';
+      final playable = _question(1);
+      final invalid = _question(2).copyWith(correctIndex: 4, timeLimit: 0);
+      final box = Hive.box(OfflineQuestionCache.boxName);
+      await box.put(key, [invalid, 'old format', playable]);
+      await box.close();
+      await Hive.openBox(OfflineQuestionCache.boxName);
+
+      expect(cache.get(key), [playable]);
+    },
+  );
+
+  test('treats sets with no playable questions as a cache miss', () async {
+    final box = Hive.box(OfflineQuestionCache.boxName);
+    await box.put('empty', <Question>[]);
+    await box.put('invalid', [_question(1).copyWith(timeLimit: 0)]);
+    await box.put('wrong-shape', 'old format');
+
+    expect(cache.get('empty'), isNull);
+    expect(cache.get('invalid'), isNull);
+    expect(cache.get('wrong-shape'), isNull);
+  });
+
+  test('an empty or invalid set cannot replace a valid cache entry', () async {
+    const key = 'history-easy-en';
+    final original = _questionSet(2);
+    await cache.save(key, original);
+    await cache.save(key, []);
+    await cache.save(key, [
+      _question(3).copyWith(options: ['Paris']),
+    ]);
+
+    expect(cache.get(key), original);
+  });
+
   // ── LRU cap ─────────────────────────────────────────────────────────────
 
   test('cache cap — 11th set evicts the oldest entry', () async {

@@ -160,6 +160,21 @@ void main() {
     },
   );
 
+  test('an empty question batch returns a recoverable parse error', () async {
+    when(
+      mockClient.post(
+        any,
+        headers: anyNamed('headers'),
+        body: anyNamed('body'),
+      ),
+    ).thenAnswer((_) async => http.Response(_buildFixture(count: 0), 200));
+
+    final result = await service.fetchQuestions(config);
+
+    expect(result, isA<Err<FetchResult>>());
+    expect((result as Err<FetchResult>).error, isA<ParseError>());
+  });
+
   // ── request shape ─────────────────────────────────────────────────────────
 
   test('sends Content-Type: application/json and correct body', () async {
@@ -324,6 +339,18 @@ void main() {
   });
 
   test('response with language: "ar" → FetchResult.language is "ar"', () async {
+    final body = jsonEncode({
+      'language': 'ar',
+      'questions': [
+        {
+          ..._buildQuestion(1),
+          'question': 'ما عاصمة البحرين؟',
+          'options': ['المنامة', 'المحرق', 'الرفاع', 'سترة'],
+          'explanation': 'المنامة هي عاصمة البحرين.',
+        },
+      ],
+    });
+
     when(
       mockClient.post(
         any,
@@ -331,16 +358,25 @@ void main() {
         body: anyNamed('body'),
       ),
     ).thenAnswer(
-      (_) async => http.Response(_buildFixture(count: 3, language: 'ar'), 200),
+      (_) async => http.Response.bytes(
+        utf8.encode(body),
+        200,
+        headers: {'Content-Type': 'application/json'},
+      ),
     );
 
-    const configAr = GameConfig(topic: 'تاريخ', difficulty: 'easy', count: 3);
+    const configAr = GameConfig(topic: 'تاريخ', difficulty: 'easy', count: 1);
     final result = await service.fetchQuestions(configAr);
 
     expect(result, isA<Ok<FetchResult>>());
     final fetchResult = (result as Ok<FetchResult>).value;
     expect(fetchResult.language, 'ar');
-    expect(fetchResult.questions.length, 3);
+    expect(fetchResult.questions.single.question, 'ما عاصمة البحرين؟');
+    expect(fetchResult.questions.single.options.first, 'المنامة');
+    expect(
+      fetchResult.questions.single.explanation,
+      'المنامة هي عاصمة البحرين.',
+    );
   });
 
   test('response with language: "en" → FetchResult.language is "en"', () async {
@@ -555,6 +591,46 @@ void main() {
       final error = (result as Err).error;
       expect(error, isA<NetworkError>());
     });
+
+    test(
+      'an invalid batch falls back without overwriting the saved round',
+      () async {
+        const cacheKey = 'Math-easy-en';
+        final original = [Question.fromJson(_buildQuestion(42))];
+        await offlineCache.save(cacheKey, original);
+        final responses = [
+          http.Response(_buildFixture(count: 6), 200),
+          http.Response(
+            jsonEncode({
+              'questions': [
+                _buildQuestion(7),
+                {..._buildQuestion(8), 'correctIndex': 4},
+              ],
+            }),
+            200,
+          ),
+        ];
+        when(
+          mockClient.post(
+            any,
+            headers: anyNamed('headers'),
+            body: anyNamed('body'),
+          ),
+        ).thenAnswer((_) async => responses.removeAt(0));
+
+        final svc = QuestionService(
+          client: mockClient,
+          offlineCache: offlineCache,
+        );
+        final result = await svc.fetchQuestions(config);
+
+        expect(result, isA<Ok<FetchResult>>());
+        final fetchResult = (result as Ok<FetchResult>).value;
+        expect(fetchResult.isOffline, isTrue);
+        expect(fetchResult.questions, original);
+        expect(offlineCache.get(cacheKey), original);
+      },
+    );
 
     test('successful fetch — '
         'saves questions to offline cache', () async {

@@ -8,6 +8,10 @@ part 'question.freezed.dart';
 class Question with _$Question {
   const Question._();
 
+  static const int defaultTimeLimit = 15;
+  static const int _minTimeLimit = 10;
+  static const int _maxTimeLimit = 30;
+
   const factory Question({
     required String id,
     required String question,
@@ -18,16 +22,48 @@ class Question with _$Question {
   }) = _Question;
 
   factory Question.fromJson(Map<String, dynamic> json) {
-    final rawOptions = json['options'] as List<dynamic>;
-    return Question(
-      id: json['id'].toString(),
-      question: json['question'] as String,
-      options: rawOptions.map((o) => o.toString()).toList(),
-      correctIndex: json['correctIndex'] as int,
-      explanation: json['explanation'] as String,
-      timeLimit: (json['timeLimit'] as int?) ?? 15,
+    final id = json['id'];
+    final question = json['question'];
+    final options = json['options'];
+    final correctIndex = json['correctIndex'];
+    final explanation = json['explanation'];
+    final timeLimit = json['timeLimit'] ?? defaultTimeLimit;
+
+    if ((id is! String && id is! num) ||
+        question is! String ||
+        options is! List ||
+        options.any((option) => option is! String) ||
+        correctIndex is! int ||
+        explanation is! String ||
+        timeLimit is! int) {
+      throw const FormatException('Invalid question field types');
+    }
+
+    final parsed = Question(
+      id: id.toString(),
+      question: question,
+      options: List<String>.from(options),
+      correctIndex: correctIndex,
+      explanation: explanation,
+      timeLimit: timeLimit,
     );
+    if (!parsed.isPlayable) {
+      throw const FormatException('Invalid question values');
+    }
+    return parsed;
   }
+
+  /// Checks the same gameplay constraints for network and Hive questions.
+  bool get isPlayable =>
+      id.trim().isNotEmpty &&
+      question.trim().isNotEmpty &&
+      explanation.trim().isNotEmpty &&
+      options.length == 4 &&
+      options.every((option) => option.trim().isNotEmpty) &&
+      correctIndex >= 0 &&
+      correctIndex < options.length &&
+      timeLimit >= _minTimeLimit &&
+      timeLimit <= _maxTimeLimit;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -59,7 +95,7 @@ class QuestionAdapter extends TypeAdapter<Question> {
       options: List<String>.from(fields[2] as List),
       correctIndex: fields[3] as int,
       explanation: fields[4] as String,
-      timeLimit: fields[5] as int,
+      timeLimit: (fields[5] as int?) ?? Question.defaultTimeLimit,
     );
   }
 

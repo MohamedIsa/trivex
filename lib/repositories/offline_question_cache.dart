@@ -22,16 +22,19 @@ class OfflineQuestionCache {
 
   Box get _box => Hive.box(boxName);
 
-  /// Returns cached questions for [key], or `null` when no cache exists.
+  /// Returns playable questions for [key], or `null` if none are usable.
   List<Question>? get(String key) {
     final raw = _box.get(key);
-    if (raw == null) return null;
-    return List<Question>.from(raw as List);
+    if (raw is! List) return null;
+    final questions = raw.whereType<Question>().where((q) => q.isPlayable);
+    final playable = questions.toList();
+    return playable.isEmpty ? null : playable;
   }
 
-  /// Saves [questions] under [key], evicting the oldest set when the cap
-  /// is exceeded.
+  /// Saves a playable set under [key], evicting the oldest set at the cap.
   Future<void> save(String key, List<Question> questions) async {
+    if (questions.isEmpty || questions.any((q) => !q.isPlayable)) return;
+
     final lruList = _getLruOrder();
 
     // Remove existing entry so it can be re-added at the tail (most recent).

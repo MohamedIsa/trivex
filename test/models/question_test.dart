@@ -50,5 +50,25 @@ void main() {
       final q = Question.fromJson(json);
       expect(q.timeLimit, 15);
     });
+
+    for (final (name, field, value) in [
+      ('blank question', 'question', ' '),
+      ('blank explanation', 'explanation', ' '),
+      ('too few options', 'options', ['Paris', 'London', 'Berlin']),
+      ('non-text option', 'options', ['Paris', 'London', 'Berlin', 42]),
+      ('blank option', 'options', ['Paris', 'London', 'Berlin', ' ']),
+      ('negative answer index', 'correctIndex', -1),
+      ('answer index beyond options', 'correctIndex', 4),
+      ('short timer', 'timeLimit', 9),
+      ('long timer', 'timeLimit', 31),
+      ('non-integer timer', 'timeLimit', 15.5),
+    ]) {
+      test('rejects a question with $name', () {
+        expect(
+          () => Question.fromJson({...sampleJson, field: value}),
+          throwsFormatException,
+        );
+      });
+    }
   });
 }
