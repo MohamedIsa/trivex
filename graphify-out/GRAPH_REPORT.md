@@ -1,18 +1,18 @@
-# Graph Report - trivex-pr10-signing.S9oNJa  (2026-12-18)
+# Graph Report - trivex-pr10-signing.S9oNJa  (2026-12-19)
 
 ## Corpus Check
-- 131 files · ~41,247 words
+- 132 files · ~41,732 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 56 file(s) not represented in the graph (top: (none) 10, .xml 9, .xcconfig 8)
-- WARNING: 56 of 237 files seen (24%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 55 file(s) not represented in the graph (top: (none) 10, .xml 9, .xcconfig 8)
+- WARNING: 55 of 237 files seen (23%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1230 nodes · 1676 edges · 99 communities (75 shown, 24 thin omitted)
+- 1254 nodes · 1703 edges · 110 communities (84 shown, 26 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f43c675b`
+- Built from commit: `377591a8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -71,7 +71,7 @@
 - .MessageHandler
 - bot_engine.dart
 - onboarding_repository.dart
-- offline_question_cache_test.dart
+- timer_warning_sound_player.dart
 - #7 Protect the public trivia-generation quota
 - _
 - build
@@ -84,7 +84,7 @@
 - analysis_options.yaml
 - elo_service.dart
 - MainActivity.kt
-- package:hive/hive.dart
+- steps
 - score_service.dart
 - _
 - Working in Trivex
@@ -103,39 +103,50 @@
 - freezed
 - Size
 - package:trivex/models/question.dart
+- release.yml
+- publish-apk
+- GameStateNotifier
+- build-apk
+- env
+- env.dart
+- bot_engine_test.dart
+- #11 Pin release actions and separate publishing permissions
+- Duration
+- AchievementRepository
+- package:trivex/services/elo_service.dart
 
 ## God Nodes (most connected - your core abstractions)
 1. `Win32Window` - 27 edges
 2. `_` - 20 edges
-3. `dependencies` - 14 edges
-4. `_` - 14 edges
-5. `handleGenerate()` - 13 edges
-6. `FlutterWindow` - 12 edges
-7. `compilerOptions` - 12 edges
-8. `dev_dependencies` - 10 edges
-9. `with` - 10 edges
-10. `errorResponse()` - 9 edges
+3. `with` - 18 edges
+4. `dependencies` - 14 edges
+5. `_` - 14 edges
+6. `handleGenerate()` - 13 edges
+7. `FlutterWindow` - 12 edges
+8. `compilerOptions` - 12 edges
+9. `dev_dependencies` - 10 edges
+10. `with` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `AppError` --configures--> `freezed`  [EXTRACTED]
-  lib/core/app_error.dart → pubspec.yaml
-- `Result` --configures--> `freezed`  [EXTRACTED]
-  lib/core/result.dart → pubspec.yaml
-- `GameConfig` --configures--> `freezed`  [EXTRACTED]
-  lib/models/game_config.dart → pubspec.yaml
-- `Question` --configures--> `freezed`  [EXTRACTED]
-  lib/models/question.dart → pubspec.yaml
-- `RoundResult` --configures--> `freezed`  [EXTRACTED]
-  lib/models/round_result.dart → pubspec.yaml
+- `_EmptyAchievementRepository` --inherits--> `AchievementRepository`  [EXTRACTED]
+  test/screens/result_screen_test.dart → lib/repositories/achievement_repository.dart
+- `_FakeAchievementRepository` --inherits--> `AchievementRepository`  [EXTRACTED]
+  test/screens/result_screen_test.dart → lib/repositories/achievement_repository.dart
+- `_SeedableNotifier` --inherits--> `GameStateNotifier`  [EXTRACTED]
+  test/screens/result_screen_test.dart → lib/providers/game_state_notifier.dart
+- `_FakeQuestionCacheRepository` --inherits--> `QuestionCacheRepository`  [EXTRACTED]
+  test/screens/result_screen_test.dart → lib/repositories/question_cache_repository.dart
+- `_NoOpOfflineCache` --inherits--> `OfflineQuestionCache`  [EXTRACTED]
+  test/screens/loading_screen_test.dart → lib/repositories/offline_question_cache.dart
 
 ## Import Cycles
 - None detected.
 
-## Communities (99 total, 24 thin omitted)
+## Communities (110 total, 26 thin omitted)
 
 ### Community 0 - "result_screen_test.dart"
 Cohesion: 0.04
-Nodes (44): AchievementRepository, achievementRepositoryProvider, _achievementDialogTests, build, container, _dates, _drawState, elo (+36 more)
+Nodes (40): _achievementDialogTests, build, container, _dates, _drawState, elo, fakeAchieveRepo, fakeCacheRepo (+32 more)
 
 ### Community 1 - "app_colors.dart"
 Cohesion: 0.05
@@ -147,15 +158,15 @@ Nodes (40): dependencies, audioplayers, confetti, fl_chart, flutter, flutter_hoo
 
 ### Community 3 - "topic_screen.dart"
 Cohesion: 0.06
-Nodes (35): _AnswerTileList, _QuestionText, _TimerBar, _TopBar, _EloRow, _ScoreCard, _BackButton, _CategoryChip (+27 more)
+Nodes (35): _AnswerTileList, _QuestionText, _TimerBar, _TopBar, _EloRow, _OutlinedButton, _BackButton, _CategoryChip (+27 more)
 
 ### Community 4 - "handleGeneration.ts"
 Cohesion: 0.10
 Nodes (27): Counter, GenerationQuota, networkKey(), callWorkersAI(), CORS_HEADERS, corsResponse(), difficultyWording(), errorResponse() (+19 more)
 
 ### Community 5 - "animation_constants.dart"
-Cohesion: 0.05
-Nodes (30): kButtonTransition, kConfettiDuration, kEntryCurve, kEntryDuration, kEntryStagger, kPulseCurve, kRevealSlide, kScoreCountDuration (+22 more)
+Cohesion: 0.11
+Nodes (15): kButtonTransition, kConfettiDuration, kEntryCurve, kEntryDuration, kEntryStagger, kPulseCurve, kRevealSlide, kScoreCountDuration (+7 more)
 
 ### Community 6 - "AppDelegate"
 Cohesion: 0.07
@@ -182,24 +193,24 @@ Cohesion: 0.17
 Nodes (11): Architecture, Configuration, Features, Flutter app, Getting Started, Prerequisites, Project Structure, Running Tests (+3 more)
 
 ### Community 12 - "with"
-Cohesion: 0.06
-Nodes (30): environment, name, permissions, runs-on, steps, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_KEYSTORE_BASE64 (+22 more)
+Cohesion: 0.12
+Nodes (17): with, artifact-ids, cache, channel, compression-level, fail_on_unmatched_files, files, flutter-version (+9 more)
 
 ### Community 13 - "question_service_test.dart"
 Cohesion: 0.09
 Nodes (8): _buildFixture, _buildQuestion, config, jsonEncode, main, mockClient, questions, service
 
 ### Community 14 - "reveal_bottom_sheet.dart"
-Cohesion: 0.08
-Nodes (12): AchievementsScreen, build, _buildContent, build, EloSparkline, build, isNextPressed, onNextTapCancel (+4 more)
+Cohesion: 0.10
+Nodes (9): build, _buildContent, build, build, isNextPressed, onNextTapCancel, onNextTapDown, onNextTapUp (+1 more)
 
 ### Community 16 - "result_screen.dart"
 Cohesion: 0.10
 Nodes (16): a, achievement, _AchievementDialog, animation, createState, delta, isTie, isWinner (+8 more)
 
 ### Community 17 - "achievements_screen.dart"
-Cohesion: 0.14
-Nodes (11): achievement, _AchievementTile, _AppBar, build, emoji, _EmojiCircle, _formatDate, isUnlocked (+3 more)
+Cohesion: 0.11
+Nodes (14): achievement, AchievementsScreen, _AchievementTile, _AppBar, build, emoji, _EmojiCircle, _formatDate (+6 more)
 
 ### Community 18 - "achievement.dart"
 Cohesion: 0.11
@@ -258,8 +269,8 @@ Cohesion: 0.14
 Nodes (10): container, currentIndex, main, notifier, pump, _pumpActiveGame, _pumpRevealing, pumpWidget (+2 more)
 
 ### Community 32 - "achievement_service_test.dart"
-Cohesion: 0.14
-Nodes (9): botScore, difficulty, language, main, playerScore, _q, questionCount, _round (+1 more)
+Cohesion: 0.18
+Nodes (8): botScore, difficulty, language, main, playerScore, _q, questionCount, _round
 
 ### Community 33 - "Win32Window"
 Cohesion: 0.14
@@ -274,7 +285,7 @@ Cohesion: 0.14
 Nodes (12): _, defaultTimeLimit, fromJson, hashCode, isPlayable, _maxTimeLimit, _minTimeLimit, operator (+4 more)
 
 ### Community 36 - "offline_question_cache.dart"
-Cohesion: 0.25
+Cohesion: 0.22
 Nodes (7): _box, boxName, cacheKey, _getLruOrder, _lruKey, maxSets, save
 
 ### Community 37 - "achievement_repository.dart"
@@ -282,19 +293,19 @@ Cohesion: 0.15
 Nodes (12): _box, boxName, _gamesPlayedKey, getGamesPlayed, getUnlockDate, getUnlocked, getWinStreak, incrementGamesPlayed (+4 more)
 
 ### Community 38 - "package:hive/hive.dart"
-Cohesion: 0.22
-Nodes (4): main, repo, main, repo
+Cohesion: 0.15
+Nodes (6): rating, timestamp, main, repo, main, repo
 
 ### Community 39 - "@riverpod"
 Cohesion: 0.14
-Nodes (13): eloHistoryProvider, eloHistory, gameStateNotifierProvider, GameStateNotifier, ThemeModeNotifier, eloRepositoryProvider, EloRepository, questionCacheRepositoryProvider (+5 more)
+Nodes (13): eloHistoryProvider, eloHistory, eloRepositoryProvider, EloRepository, onboardingRepositoryProvider, OnboardingRepository, questionCacheRepositoryProvider, QuestionCacheRepository (+5 more)
 
 ### Community 40 - "loading_screen_test.dart"
-Cohesion: 0.18
-Nodes (7): _config, hiveDir, overrides, _pumpLoadingScreen, pumpWidget, router, save
+Cohesion: 0.11
+Nodes (14): offlineQuestionCacheProvider, OfflineQuestionCache, cache, main, _question, _questionSet, _config, hiveDir (+6 more)
 
 ### Community 41 - "theme_mode_provider_test.dart"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (7): clear, close, _initHive, main, _prefsBox, _tearDownHive, _tempDir
 
 ### Community 42 - "main.dart"
@@ -302,7 +313,7 @@ Cohesion: 0.18
 Nodes (5): build, initFlutter, main, MainApp, openBox
 
 ### Community 43 - "achievement_service.dart"
-Cohesion: 0.20
+Cohesion: 0.22
 Nodes (7): AchievementService, checkNewUnlocks, kCenturionElo, kHotStreakWins, kSpeedDemonCount, kSpeedDemonThreshold, kVeteranGames
 
 ### Community 44 - "generate.test.cjs"
@@ -314,7 +325,7 @@ Cohesion: 0.18
 Nodes (10): kBadgeSize, kButtonRadius, kCardPadding, kCardRadius, kChipRadius, kIconSize, kMinTapTarget, kResultIconSize (+2 more)
 
 ### Community 46 - "theme_mode_provider.dart"
-Cohesion: 0.20
+Cohesion: 0.22
 Nodes (8): _box, build, cycle, _fromString, kPrefsBoxName, kThemeModeKey, setMode, _toString
 
 ### Community 47 - "manifest.json"
@@ -326,20 +337,20 @@ Cohesion: 0.20
 Nodes (6): build, _eloRepository, initGame, nextQuestion, selectAnswer, timeExpired
 
 ### Community 50 - "question_cache_repository.dart"
-Cohesion: 0.17
-Nodes (9): Env, resolveWorkerGenerateUri, workerBaseUrl, _box, boxName, cacheKey, getSeenQuestions, maxQuestionsPerKey (+1 more)
+Cohesion: 0.29
+Nodes (6): _box, boxName, cacheKey, getSeenQuestions, maxQuestionsPerKey, save
 
 ### Community 52 - "bot_engine.dart"
-Cohesion: 0.22
+Cohesion: 0.25
 Nodes (4): BotEngine, debugRandom, didBotAnswer, _random
 
 ### Community 53 - "onboarding_repository.dart"
-Cohesion: 0.22
-Nodes (6): _box, onboardingRepositoryProvider, isComplete, kOnboardingCompleteKey, markComplete, OnboardingRepository
+Cohesion: 0.29
+Nodes (4): _box, isComplete, kOnboardingCompleteKey, markComplete
 
-### Community 54 - "offline_question_cache_test.dart"
-Cohesion: 0.22
-Nodes (7): offlineQuestionCacheProvider, OfflineQuestionCache, cache, main, _question, _questionSet, _NoOpOfflineCache
+### Community 54 - "timer_warning_sound_player.dart"
+Cohesion: 0.13
+Nodes (10): dispose, _kAudioContext, kTickIntervalFast, kTickIntervalNormal, kTimerWarningAsset, play, _player, startTicking (+2 more)
 
 ### Community 55 - "#7 Protect the public trivia-generation quota"
 Cohesion: 0.29
@@ -382,8 +393,12 @@ Cohesion: 0.50
 Nodes (3): analyzer, exclude, include
 
 ### Community 65 - "elo_service.dart"
-Cohesion: 0.25
-Nodes (4): calculate, EloResult, EloService, _k
+Cohesion: 0.33
+Nodes (3): calculate, EloService, _k
+
+### Community 67 - "steps"
+Cohesion: 0.29
+Nodes (8): steps, steps, id, if, name, run, shell, uses
 
 ### Community 69 - "_"
 Cohesion: 0.40
@@ -413,10 +428,6 @@ Nodes (3): #9 Require HTTPS for Android release builds, Later changes, Verificat
 Cohesion: 0.33
 Nodes (5): #6 Bound Worker request and prompt input size, Follow-up, Later changes, Verification, What changed
 
-### Community 90 - "package:flutter_test/flutter_test.dart"
-Cohesion: 0.15
-Nodes (5): main, main, tolerance, trials, main
-
 ### Community 91 - "#10 Sign GitHub release APKs with a durable key"
 Cohesion: 0.50
 Nodes (3): #10 Sign GitHub release APKs with a durable key, Release setup, Verification
@@ -426,32 +437,68 @@ Cohesion: 0.50
 Nodes (3): Point, x, y
 
 ### Community 96 - "freezed"
-Cohesion: 0.67
-Nodes (3): GamePhase, GameRound, freezed
+Cohesion: 0.40
+Nodes (4): EloResult, GamePhase, GameRound, freezed
 
 ### Community 97 - "Size"
 Cohesion: 0.50
 Nodes (3): Size, height, width
 
+### Community 99 - "release.yml"
+Cohesion: 0.29
+Nodes (6): jobs, name, on, push, permissions, tags
+
+### Community 100 - "publish-apk"
+Cohesion: 0.29
+Nodes (7): permissions, publish-apk, contents, name, needs, permissions, runs-on
+
+### Community 101 - "GameStateNotifier"
+Cohesion: 0.33
+Nodes (5): gameStateNotifierProvider, GameStateNotifier, ThemeModeNotifier, _SeedableNotifier, themeModeNotifierProvider
+
+### Community 102 - "build-apk"
+Cohesion: 0.33
+Nodes (6): environment, name, outputs, runs-on, build-apk, artifact-id
+
+### Community 103 - "env"
+Cohesion: 0.33
+Nodes (6): ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, EXPECTED_CERT_SHA256, env
+
+### Community 104 - "env.dart"
+Cohesion: 0.33
+Nodes (3): Env, resolveWorkerGenerateUri, workerBaseUrl
+
+### Community 105 - "bot_engine_test.dart"
+Cohesion: 0.33
+Nodes (3): main, tolerance, trials
+
+### Community 106 - "#11 Pin release actions and separate publishing permissions"
+Cohesion: 0.50
+Nodes (3): #11 Pin release actions and separate publishing permissions, Verification, Verified upstream action pins
+
+### Community 108 - "AchievementRepository"
+Cohesion: 0.50
+Nodes (4): AchievementRepository, achievementRepositoryProvider, _EmptyAchievementRepository, _FakeAchievementRepository
+
 ## Knowledge Gaps
 - **465 isolated node(s):** `_achievementDialogTests`, `build`, `container`, `_dates`, `_drawState` (+460 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 794 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **24 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 810 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **26 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `freezed` connect `freezed` to `elo_service.dart`, `dependencies`, `_`, `GameConfig`, `Question`, `package:freezed_annotation/freezed_annotation.dart`, `app_error.dart`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **Why does `freezed` connect `freezed` to `dependencies`, `_`, `GameConfig`, `Question`, `package:freezed_annotation/freezed_annotation.dart`, `app_error.dart`?**
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **What connects `_achievementDialogTests`, `build`, `container` to the rest of the system?**
   _465 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `result_screen_test.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
 - **Why does `dev_dependencies` connect `dependencies` to `freezed`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 - **Should `app_colors.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.046511627906976744 - nodes in this community are weakly interconnected._
-- **Why does `_` connect `_` to `elo_service.dart`, `Question`, `package:freezed_annotation/freezed_annotation.dart`, `package:hive/hive.dart`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Why does `GameConfig` connect `GameConfig` to `freezed`, `result_screen_test.dart`, `loading_screen_test.dart`, `loading_screen.dart`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Should `dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.04878048780487805 - nodes in this community are weakly interconnected._

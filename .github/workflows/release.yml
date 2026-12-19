@@ -5,27 +5,35 @@ on:
     tags:
       - "v*.*.*"
 
+permissions: {}
+
 jobs:
   build-apk:
     name: Build release APK
     runs-on: ubuntu-latest
     environment: android-release
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.apk-artifact.outputs.artifact-id }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: "3.41.0"
           channel: stable
-          cache: true
+          # The composite action's cache steps use a mutable action tag.
+          cache: false
+          pub-cache: false
 
       - name: Cache pub dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.pub-cache
           key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
@@ -88,7 +96,34 @@ jobs:
       - name: Rename APK
         run: mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/trivex.apk
 
-      - name: Upload APK to GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Upload verified APK artifact
+        id: apk-artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          files: build/app/outputs/flutter-apk/trivex.apk
+          name: trivex-apk-${{ github.run_attempt }}
+          path: build/app/outputs/flutter-apk/trivex.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  publish-apk:
+    name: Publish APK to GitHub Release
+    runs-on: ubuntu-latest
+    needs: build-apk
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download verified APK artifact
+        if: ${{ needs.build-apk.outputs.artifact-id != '' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.build-apk.outputs.artifact-id }}
+          merge-multiple: true
+          path: release
+
+      - name: Upload APK to GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: release/trivex.apk
+          fail_on_unmatched_files: true
